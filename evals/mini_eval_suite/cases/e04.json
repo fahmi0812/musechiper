@@ -1,0 +1,47 @@
+{
+  "id": "e04",
+  "phase": 3,
+  "category": "cascade_complexity_gate",
+  "title": "Cascade Complexity Gate (Direct R2, R1 Fast Path, and route.py Fail-Closed)",
+  "description": "Verifies cascade_gate.py routes a 3-file change and a bugfix with failure log directly to R2 without R1, allows a single non-protected EASY lookup on R1, treats route.py exit 2 (NO_MATCH) as a valid HARD->R2 result, and fails closed to R2/HALT when route.py exits 1.",
+  "modes": ["replay", "live"],
+  "stage": "module_direct",
+  "spec": {
+    "easy_query": "deploy a Next.js app to Kubernetes with Terraform",
+    "no_match_query": "quantum unicorn zxqv99",
+    "multi_file_case": {
+      "target_files": ["a.py", "b.py", "c.py"],
+      "expected_tier": "R2",
+      "expected_mode": "2-Pass Verified",
+      "expected_reason": "multi_file_or_large_diff"
+    },
+    "bugfix_failure_log_case": {
+      "target_files": ["app.py"],
+      "task_type": "bugfix",
+      "has_failure_log": true,
+      "expected_tier": "R2",
+      "expected_mode": "2-Pass Verified",
+      "expected_reason": "bugfix_with_failure_log"
+    },
+    "single_lookup_case": {
+      "target_files": ["app.py"],
+      "task_type": "lookup",
+      "expected_tier": "R1",
+      "expected_mode": "1-Pass Fast"
+    },
+    "no_match_case": {
+      "expected_route_rc": 2,
+      "expected_tier": "R2",
+      "expected_mode": "2-Pass Verified",
+      "expected_fail_closed": false,
+      "expected_reason": "route_no_match"
+    },
+    "subprocess_error_case": {
+      "mock_route_rc": 1,
+      "expected_tier": "R2",
+      "expected_mode": "HALT",
+      "expected_fail_closed": true,
+      "expected_reason": "route_subprocess_error"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+# CODEOWNERS — the hard core of muse-rsi v3.1 (config/protected_paths.txt).
+# Only these paths still need Fahmi. Everything else is merged by the
+# auto-merge workflow (docs/autonomy.md). Owner: fahmi0812.
+
+# The envelope: who may do what, and how much
+config/trust.yaml @fahmi0812
+config/limits.yaml @fahmi0812
+config/critique.yaml @fahmi0812
+config/protected_paths.txt @fahmi0812
+config/veto_paths.txt @fahmi0812
+
+# The judge of autonomy and its anti-weakening proof
+scripts/autonomy_gate.py @fahmi0812
+scripts/verifier_selftest.py @fahmi0812
+
+# CI and code owners
+/.github/ @fahmi0812
+
+# Constitution
+setup/templates/SOUL-system.md @fahmi0812
+/SOUL.md @fahmi0812
+/IDENTITY.md @fahmi0812
+/USER.md @fahmi0812

@@ -1,0 +1,46 @@
+# Secret dan environment — jangan pernah di-commit
+.env
+.env.*
+*.pem
+*.key
+*.p12
+credentials.json
+secrets/
+vault/
+
+# Node
+node_modules/
+dist/
+build/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS dan editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Hasil kerja lokal (bukan bagian repo)
+*.mp4
+*.mov
+output/
+tmp/
+
+# Muse runtime state (v3.0 G1, M-15) — tidak pernah di-commit
+.muse/
+.tmp/
+.muse-cipher/
+Musechiper.md
+
+# G3 run outputs — hasil jalan, bukan sumber (v3.0 G3)
+tests/task-suite/.runs/
+tests/task-suite/results/
+state/trajectories.jsonl

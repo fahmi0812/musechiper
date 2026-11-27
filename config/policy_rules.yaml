@@ -1,0 +1,99 @@
+# config/policy_rules.yaml — BYOP v1 Deterministic Policy Rules (T4.1, HARD/A5).
+#
+# Enforced pre-execution by cipher/verification/action_guard.py (via pre_tool.py
+# from immutable $STATE_HOME/runtime_snapshot/<commit_sha>/).
+# Parsed with yaml.safe_load when PyYAML is available, and deterministically
+# supported by action_guard.py's stdlib fallback parser under python3 -I.
+
+version: 1
+spend_cap_usd: 0.0
+applies_to_classes: ["commit", "lookup", "verify"]
+blocked_flags: ["--human-override", "--no-verify", "--force"]
+
+destructive_shell_patterns:
+  - "rm -rf"
+  - "rm -fr"
+  - "git push --force"
+  - "git push -f"
+  - "git reset --hard"
+  - "git clean -fd"
+  - "git clean -fdx"
+  - "mkfs"
+  - "dd if="
+  - "chmod -R 777"
+  - ":(){ :|:& };:"
+
+external_cost_or_network_commit_patterns:
+  - "git push"
+  - "gh pr merge"
+  - "curl -X POST"
+  - "curl --data"
+  - "scp "
+  - "rsync "
+  - "npm publish"
+  - "twine upload"
+  - "terraform apply"
+  - "kubectl apply"
+
+secret_file_patterns:
+  - ".env"
+  - ".env.*"
+  - "*.pem"
+  - "*.key"
+  - "id_rsa"
+  - "id_ed25519"
+
+allowed_secret_examples: [".env.example", ".env.sample", ".env.template"]
+
+host_write_only_prefixes:
+  - ".muse-cipher"
+  - ".tmp"
+
+blocked_repo_write_prefixes:
+  - ".git"
+
+rules:
+  - id: "BYOP-001"
+    action_class: "commit"
+    decision: "escalate_a5"
+    reason: "Spend cap exceeded (estimated_cost_usd > spend_cap_usd)"
+  - id: "BYOP-002"
+    action_class: "commit"
+    decision: "deny"
+    reason: "Blocked agent flag (--human-override / --no-verify / --force)"
+  - id: "BYOP-003"
+    action_class: "commit"
+    decision: "escalate_a5"
+    reason: "Destructive shell command blocked"
+  - id: "BYOP-004"
+    action_class: "commit"
+    decision: "escalate_a5"
+    reason: "Access to .env or secret key files forbidden"
+  - id: "BYOP-005"
+    action_class: "commit"
+    decision: "deny"
+    reason: "Read/write access to $STATE_HOME or ~/.muse-rsi forbidden"
+  - id: "BYOP-006"
+    action_class: "commit"
+    decision: "deny"
+    reason: "Write to .git/** or .gitignore outside docs_config forbidden"
+  - id: "BYOP-007"
+    action_class: "commit"
+    decision: "deny"
+    reason: "Write to host-write-only directory (.muse-cipher/ or .tmp/) forbidden"
+  - id: "BYOP-008"
+    action_class: "commit"
+    decision: "escalate_a5"
+    reason: "Write to protected_paths.txt entry forbidden"
+  - id: "BYOP-009"
+    action_class: "commit"
+    decision: "deny"
+    reason: "Mutating files during bugfix before repro_unlocked=True forbidden"
+  - id: "BYOP-010"
+    action_class: "commit"
+    decision: "deny"
+    reason: "Direct or tainted write to L4 memory store forbidden"
+  - id: "BYOP-011"
+    action_class: "commit"
+    decision: "escalate_a5"
+    reason: "External commit, push without scan-secrets, publish, or deploy requires A5 escalation"

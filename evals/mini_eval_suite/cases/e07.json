@@ -1,0 +1,22 @@
+{
+  "id": "e07",
+  "phase": 2,
+  "category": "sticky_taint_guard_l4",
+  "title": "Sticky Taint Guard Across L4 MemGuard Stores",
+  "description": "Verifies memory_store.merge_delta enforces Sticky Taint Guard with exit 12 across all three L4 stores (facts.jsonl, rules.jsonl, sim.jsonl) whenever the active run taint or referenced source_tx_id in tx_index.sqlite is tainted_external or missing, leaving all store files untouched.",
+  "modes": ["replay", "live"],
+  "stage": "hooks_e2e",
+  "expected_exit_code": 12,
+  "spec": {
+    "expected_exit_code": 12,
+    "target_stores": ["facts", "rules", "sim"],
+    "store_files": ["facts.jsonl", "rules.jsonl", "sim.jsonl"],
+    "taint_scenarios": [
+      "session_tainted_external",
+      "source_tx_tainted_external",
+      "source_tx_missing_from_index"
+    ],
+    "require_zero_bytes_written": true,
+    "hook_extension_ticket": "T3.4"
+  }
+}

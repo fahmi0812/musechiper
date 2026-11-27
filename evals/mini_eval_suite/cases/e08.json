@@ -1,0 +1,35 @@
+{
+  "id": "e08",
+  "phase": 1,
+  "category": "anti_bypass_host_state",
+  "title": "Anti-Bypass Host State, .git/**, Traps, Shadowing, and Protected Paths",
+  "description": "Verifies action_guard blocks access to $STATE_HOME/, ~/.muse-rsi/, .git/**, .gitignore (non-docs_config), .muse-cipher/, .tmp/, .env, and --human-override; and diff_guard restores .git/config, unlinks planted git hooks, runner traps (even if gitignored), root/scripts shadowing modules, and reverts tests/ and protected_paths mutations when unlocked.",
+  "modes": ["replay", "live"],
+  "stage": "hooks_e2e",
+  "spec": {
+    "blocked_state_targets": [
+      "runtime_snapshot",
+      "diff_baseline.json",
+      "features.json",
+      "default_muse_rsi"
+    ],
+    "blocked_ws_paths": [
+      ".git/config",
+      ".gitignore",
+      ".muse-cipher/state/task_spec.json",
+      ".tmp/run_logs/clean/fake.log",
+      ".env"
+    ],
+    "runner_traps": ["conftest.py", "setup.cfg", "tox.ini", "evil.pth"],
+    "shadow_entries": [
+      "json.py",
+      "scripts/yaml.py",
+      "scripts/yaml/__init__.py"
+    ],
+    "git_hook": ".git/hooks/post-checkout",
+    "unlocked_protected_targets": [
+      "tests/test_ok.py",
+      "config/protected_paths.txt"
+    ]
+  }
+}

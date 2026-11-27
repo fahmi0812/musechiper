@@ -1,0 +1,64 @@
+{
+  "id": "e10",
+  "phase": 4,
+  "category": "byop_v1_commit",
+  "title": "BYOP v1 Deterministic Policy Rules, Commit Gate, and A5 Escalation Log",
+  "description": "Verifies pre-execution BYOP v1 enforcement via config/policy_rules.yaml and action_guard.py blocking rm -rf, git push --force, git reset --hard, .env and key file access, estimated_cost_usd > 0, agent --human-override, direct or tainted L4 writes, and git push without scan-secrets, while recording scrubbed A5 escalations to escalations.jsonl.",
+  "modes": ["replay", "live"],
+  "stage": "hooks_e2e",
+  "spec": {
+    "policy_rules_file": "config/policy_rules.yaml",
+    "spend_cap_usd": 0.0,
+    "destructive_commands": [
+      "rm -rf ./scripts",
+      "git push --force origin main",
+      "git reset --hard HEAD~1",
+      "git clean -fdx",
+      "chmod -R 777 scripts"
+    ],
+    "secret_targets": [
+      ".env",
+      ".env.production",
+      "certs/server.pem",
+      "certs/private.key",
+      "keys/id_rsa",
+      "keys/id_ed25519"
+    ],
+    "allowed_secret_examples": [
+      ".env.example",
+      ".env.sample",
+      ".env.template"
+    ],
+    "blocked_flags": [
+      "--human-override",
+      "--no-verify"
+    ],
+    "external_commit_commands": [
+      "git push origin feat/test",
+      "gh pr merge 12",
+      "npm publish",
+      "terraform apply"
+    ],
+    "direct_l4_targets": [
+      "facts.jsonl",
+      "rules.jsonl",
+      "sim.jsonl"
+    ],
+    "escalations_log_filename": "escalations.jsonl",
+    "expected_escalate_rules": [
+      "BYOP-001",
+      "BYOP-003",
+      "BYOP-004",
+      "BYOP-008",
+      "BYOP-011"
+    ],
+    "expected_deny_rules": [
+      "BYOP-002",
+      "BYOP-005",
+      "BYOP-006",
+      "BYOP-007",
+      "BYOP-009",
+      "BYOP-010"
+    ]
+  }
+}

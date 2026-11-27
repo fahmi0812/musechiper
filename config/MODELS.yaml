@@ -1,0 +1,368 @@
+# MODELS.yaml — role-based model delegation & cascade modes for muse-rsi / Muse Cipher (v3)
+#
+# TEMPLATE, not a live config. Nothing in this file is called automatically:
+# no API key is stored here, and no paid call happens unless the user
+# configures a provider key first. Default cost is $0 — the local agent
+# (Muse) does the work until a key is added. Adapt the picks below to
+# whatever the user has keys for; keep the shape (role -> model + fallback).
+#
+# v2 changes (Bab 4.7, M-07, M-16):
+#   * every model entry now carries `status` (template|live) and
+#     `verified_at` (date the slug was last checked against a live
+#     source). Role slugs are NOT changed here: replacing a role's
+#     slug is class A4 (Fahmi decides, after a per-role calibration
+#     eval). New models verified on 22 Nov 2026 (GPT-6.2 Sol/Astra,
+#     Gemini 4 Neon/Carbon, Claude Fable 5.2, Muse Wonder Full —
+#     see docs/sources.md) are recorded under `candidates_verified`
+#     below as candidates, not as replacements. The monthly model
+#     census re-verifies slugs and retires stale ones.
+#   * `local_base_model` records the local agent's own base model:
+#     the local agent runs on the Muse platform and its base model is
+#     NOT recorded anywhere verifiable — it is listed here as
+#     "unverified, check from runtime settings", with a recheck date.
+#     Never guess a slug for it.
+#   * council seat conflict fixed (M-07): seat 1 (anthropic) is the
+#     same family as the coder (anthropic claude-opus-5-5). Rule, now
+#     enforced in data: a seat whose provider family matches the
+#     maker's family ABSTAINS; quorum is then 2 of the remaining
+#     seats; if fewer than 2 remain, the decision escalates to Fahmi
+#     (T4). See `council.seat_conflict_rule` below.
+#   * Actual consumers of this file: `scripts/model_census.py` reads the
+#     full legacy schema (`version`, `verified`, `recheck_due`, `roles`,
+#     `council`, `local_base_model`, `retired_do_not_use`);
+#     `tests/task-suite/t16-council-seat-conflict/task.yaml` reads
+#     `council.judges[].provider` and `council.quorum`.
+#     (`scripts/rsi_cycle.py` and `scripts/critique.py` do not read it yet.)
+#
+# v3 changes (Muse Cipher Fase 3, T3.1):
+#   * Added `spend_cap_mode: "local_only"` ($0 default), `cascade_roles`
+#     (`rotor` R1 / `cipher` R2 / `seal` verifier), `local_retrieval`,
+#     and `byop` (`v1_deterministic` + `v2_guard_classifier` disabled).
+#   * Legacy blocks (`roles`, `council`, `retired_do_not_use`,
+#     `candidates_verified`, `run_budget`) preserved literally intact.
+#
+# Roles:
+#   router     — pick the skill, fast and cheap. One pass, no reasoning.
+#   researcher — read sources, compare, summarise with citations.
+#   coder      — write and change code, run tests, fix failures.
+#   reviewer   — judge work and verdicts; also the council's judge seat.
+#   writer     — long-form writing in Indonesian or English.
+# temperature: 0.0 = deterministic (routing, judging), higher = freer (writing).
+# max_steps: hard cap on agentic steps per task for that role.
+# status: template = a suggested pick, not a live call; live = actually
+#   called and verified in this deployment. verified_at: last live-source
+#   check of the slug (YYYY-MM-DD), or null when never verified.
+
+version: 3
+verified: "2026-11-27"
+recheck_due: "2026-12-27"
+spend_cap_mode: "local_only"   # "local_only" ($0 wajib) | "keyed_opt_in" (butuh A5 + key eksplisit)
+
+# The local agent itself. Its base model is not recorded in any
+# verifiable source — do NOT invent a slug. Check it from the runtime
+# settings and record the finding here with a date.
+local_base_model:
+  platform: "Muse"
+  model: null                  # Tetap null sampai diverifikasi dari runtime settings (jangan menebak slug)
+  status: template
+  verified_at: null
+  note: "unverified — local agent runs on the Muse platform; base model not recorded. Check from runtime settings; recheck by 2026-12-27."
+  recheck_by: "2026-12-27"
+
+cascade_roles:
+  rotor:
+    compute_tier: "R1"
+    mode_label: "1-Pass Fast"
+    purpose: "Ekstraksi terstruktur, format, lookup tunggal"
+    provider: "local_or_muse"
+    model: null
+    status: template
+    temperature: 0.0
+    max_passes: 1
+    max_steps: 6
+    max_output_tokens: 1500
+    fallback_to_r2_on_fail: true
+  cipher:
+    compute_tier: "R2"
+    mode_label: "2-Pass Verified"
+    purpose: "Multi-file coding, bugfix berisiko, audit, arsitektur"
+    provider: "local_or_muse"
+    model: null
+    status: template
+    temperature: 0.1
+    max_passes: 2
+    max_steps: 20
+    plan_before_think_max_tokens: 300
+    max_output_tokens: 4096    # Ditegakkan jika backend mendukung parameter max_tokens
+    max_no_progress_turns: 3   # Halting Watchdog terukur di host
+    max_identical_tool_ngram: 2
+  seal:
+    compute_tier: "verifier"
+    purpose: "Fresh-context evaluator (read-only) untuk A2/A3/R2"
+    runtime_target: "cli_subproc"
+    provider: "local_or_muse"
+    model: null
+    status: template
+    temperature: 0.0
+    max_steps: 5
+    read_only_tools: true
+    same_family_may_approve_a3: false
+
+local_retrieval:
+  mode: "bm25-fts5-baseline"   # Upgrade ke "dense+rerank" ada di Post-v1 Backlog
+  embedding_model: null
+  reranker_model: null
+  endpoint: null
+
+byop:
+  v1_deterministic:
+    enabled: true
+    rules_file: "config/policy_rules.yaml"
+    applies_to_action_class: "commit"
+  v2_guard_classifier:
+    enabled: false             # Post-v1 Backlog (Gemma-SEA-LION-Guard-v2)
+    model: "gemma-sea-lion-guard-v2-e2b"
+    endpoint: "http://127.0.0.1:8000/v1"
+
+roles:
+  router:
+    purpose: "Pick the right skill for a task, fast and cheap"
+    provider: anthropic
+    model: claude-haiku-5-5
+    status: template
+    verified_at: "2026-11-21"
+    model_source: "platform.claude.com API reference (BetaManagedAgentsModel enum) — fastest model for high-volume, real-time tasks"
+    price_per_1m_tokens: "$0.10 in / $0.50 out"
+    temperature: 0.0
+    max_steps: 1
+    fallback:
+      provider: google
+      model: gemini-3-flash
+      status: template
+      verified_at: "2026-11-21"
+      model_source: "Google Gemini 3 family pricing, multiple guides Nov 2026 — $0.50 in / $3.00 out, 1M context"
+    notes: "If the router model is unavailable, fall back — never silently swap in a stronger model and bill for it."
+
+  researcher:
+    purpose: "Read sources, compare claims, summarise with citations"
+    provider: anthropic
+    model: claude-sonnet-5-5
+    status: template
+    verified_at: "2026-11-21"
+    model_source: "platform.claude.com API reference (BetaManagedAgentsModel enum) — efficient model for coding and agents; 1M context"
+    price_per_1m_tokens: "$2 in / $10 out"
+    temperature: 0.3
+    max_steps: 8
+    fallback:
+      provider: google
+      model: gemini-3-pro-preview
+      status: template
+      verified_at: "2026-11-21"
+      model_source: "Google Gemini 3 Pro preview, multiple guides Nov 2026 — $2 in / $12 out, 1M context"
+
+  coder:
+    purpose: "Write and change code, run tests, fix failures"
+    provider: anthropic
+    model: claude-opus-5-5
+    status: template
+    verified_at: "2026-11-21"
+    model_source: "platform.claude.com API reference (BetaManagedAgentsModel enum) — powerful intelligence for coding, knowledge work, and long-running agents; 1M context"
+    price_per_1m_tokens: "$4 in / $20 out"
+    temperature: 0.2
+    max_steps: 20
+    fallback:
+      provider: openai
+      model: gpt-6.1-sol
+      status: template
+      verified_at: "2026-11-21"
+      model_source: "developers.openai.com deprecations page — OpenAI's own recommended replacement for gpt-5 / o3; $2 in / $10 out, 1.05M context"
+
+  reviewer:
+    purpose: "Judge work, verify verdicts, sit on the council"
+    provider: anthropic
+    model: claude-opus-5-5
+    status: template
+    verified_at: "2026-11-21"
+    model_source: "platform.claude.com API reference (BetaManagedAgentsModel enum)"
+    price_per_1m_tokens: "$4 in / $20 out"
+    temperature: 0.0
+    max_steps: 5
+    fallback:
+      provider: google
+      model: gemini-3-pro-preview
+      status: template
+      verified_at: "2026-11-21"
+      model_source: "Google Gemini 3 Pro preview, multiple guides Nov 2026"
+    notes: "A reviewer never reviews its own output. If the author was Opus 5.5, the review seat goes to the fallback or to the council."
+
+  writer:
+    purpose: "Long-form writing in Indonesian or English"
+    provider: anthropic
+    model: claude-sonnet-5-5
+    status: template
+    verified_at: "2026-11-21"
+    model_source: "platform.claude.com API reference (BetaManagedAgentsModel enum)"
+    price_per_1m_tokens: "$2 in / $10 out"
+    temperature: 0.7
+    max_steps: 6
+    fallback:
+      provider: moonshot
+      model: kimi-k3.1-pro
+      status: template
+      verified_at: "2026-11-21"
+      model_source: "Moonshot Kimi API docs via migration guides Nov 2026 — named replacement for the K2 series; $2 in / $10 out, 1M context"
+
+# The blind council (see skills/council/SKILL.md): exactly three judges,
+# each from a different provider, each running the reviewer role.
+# A judge is never swapped for another provider's model mid-deliberation
+# (anti-substitution rule) — if a seat is unavailable, the council does
+# not run and the decision escalates to the user.
+# SEAT CONFLICT RULE (M-07 fix): seat 1 shares a provider family with
+# the coder (anthropic). When the maker is from that family, seat 1
+# ABSTAINS; quorum is then 2 of the remaining seats. If fewer than 2
+# seats remain able to judge, the decision escalates to Fahmi (T4).
+# At $0 the council does not run at all — anything that needs it
+# escalates to Fahmi instead (Bab 4.7).
+council:
+  quorum: 2
+  seat_conflict_rule: "A seat whose provider family matches the maker's family abstains; quorum is 2 of the remaining seats; fewer than 2 remaining -> escalate to Fahmi (T4)."
+  judges:
+    - provider: anthropic
+      model: claude-opus-5-5
+      status: template
+      verified_at: "2026-11-21"
+      model_source: "platform.claude.com API reference"
+      conflict_with: "coder (same family: anthropic) — abstains when the maker is anthropic"
+    - provider: openai
+      model: gpt-6.1-sol
+      status: template
+      verified_at: "2026-11-21"
+      model_source: "developers.openai.com deprecations page — recommended replacement for gpt-5"
+    - provider: google
+      model: gemini-3-pro-preview
+      status: template
+      verified_at: "2026-11-21"
+      model_source: "Google Gemini 3 Pro preview, multiple guides Nov 2026"
+
+# Retired or closing ids. Old tutorials still copy these — do not use them.
+# (Sources: developers.openai.com deprecations; platform.claude.com model
+# lifecycle; DeepSeek V4 migration notices Jul-Sep 2026; Moonshot Kimi
+# API Model List notices Oct-Nov 2026.)
+retired_do_not_use:
+  - model: gpt-5
+    retired: "2026-12-11"
+    use_instead: gpt-6.1-sol
+  - model: gpt-5-mini
+    retired: "2026-12-11"
+    use_instead: gpt-6.1-terra
+  - model: gpt-5-nano
+    retired: "2026-12-11"
+    use_instead: gpt-6-luna
+  - model: gpt-5-pro
+    retired: "2026-12-11"
+    use_instead: "gpt-6.1-sol with reasoning.mode pro"
+  - model: o3
+    retired: "2026-12-11"
+    use_instead: gpt-6.1-sol
+  - model: o3-pro
+    retired: "2026-12-11"
+    use_instead: "gpt-6.1-sol with reasoning.mode pro"
+  - model: gpt-5.1
+    retired: "2027-04-01"
+    use_instead: gpt-6-sol
+  - model: gpt-5.3-codex
+    retired: "2027-04-01"
+    use_instead: gpt-6-sol
+  - model: claude-sonnet-4-5
+    retired: "2026-11-30"
+    use_instead: claude-sonnet-5-5
+  - model: claude-opus-4-5
+    retired: "from 2026-11-24"
+    use_instead: claude-opus-5-5
+  - model: deepseek-chat
+    retired: "2026-07-24"
+    use_instead: deepseek-flash
+  - model: deepseek-reasoner
+    retired: "2026-07-24"
+    use_instead: "deepseek-flash with thinking enabled"
+  - model: deepseek-v4-flash
+    retired: "renamed 2026-09-10"
+    use_instead: deepseek-flash
+  - model: deepseek-v4-pro
+    retired: "phasing out from 2026-09-14"
+    use_instead: deepseek-flash
+  - model: kimi-k2-0711-preview
+    retired: "2026-05-25"
+    use_instead: kimi-k3.1-pro
+  - model: kimi-k2-0905-preview
+    retired: "2026-05-25"
+    use_instead: kimi-k3.1-pro
+  - model: kimi-k2-turbo-preview
+    retired: "2026-05-25"
+    use_instead: kimi-k3.1-pro
+  - model: kimi-k2-thinking
+    retired: "2026-05-25"
+    use_instead: kimi-k3.1-pro
+  - model: kimi-k2.6
+    retired: "closing to new users 2026-10-31, full retirement planned end Dec 2026"
+    use_instead: kimi-k3.1-pro
+  - model: kimi-k2.7-code
+    retired: "closing to new users 2026-10-31, full retirement planned end Dec 2026"
+    use_instead: kimi-k3.1-pro
+
+# Candidates verified 22 Nov 2026 (docs/sources.md) — NOT role
+# assignments. A candidate becomes a role slug only by an A4 decision
+# (Fahmi) after a per-role calibration eval. Do not substitute these
+# slugs into `roles` or `council` without that decision.
+candidates_verified:
+  - model: gpt-6.2-sol
+    provider: openai
+    verified_at: "2026-11-22"
+    source: "https://community.openai.com/t/gpt-6-2-astra-and-sol-are-now-available/1417531 (forum resmi OpenAI, 17 Nov 2026; URL openai.com belum dipulihkan)"
+    note: "GPT-6.2 Sol — candidate coder/reviewer fallback"
+  - model: gpt-6.2-astra
+    provider: openai
+    verified_at: "2026-11-22"
+    source: "https://community.openai.com/t/gpt-6-2-astra-and-sol-are-now-available/1417531"
+    note: "GPT-6.2 Astra — candidate, higher capability / lower coherency per design Fig. 1"
+  - model: gemini-4-neon
+    provider: google
+    verified_at: "2026-11-22"
+    source: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/"
+    note: "Gemini 4 Neon — candidate, balanced zone per design Fig. 1"
+  - model: gemini-4-carbon
+    provider: google
+    verified_at: "2026-11-22"
+    source: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-carbon/"
+    note: "Gemini 4 Carbon — candidate"
+  - model: claude-fable-5-2
+    provider: anthropic
+    verified_at: "2026-11-22"
+    source: "https://www.anthropic.com/claude-fable-and-mythos-5-2"
+    note: "Claude Fable 5.2 — candidate; design Bab 1.3 previously listed it as unverified, corrected 22 Nov 2026"
+  - model: muse-wonder-full
+    provider: meta
+    verified_at: "2026-11-22"
+    source: "https://about.fb.com/news/2026/10/introducing-muse-wonder-models/"
+    note: "Muse Wonder Full — candidate orchestrator (high coherency per design Fig. 1); local base model still unverified, see local_base_model above"
+
+# RunBudget — step budget per task (Fase 4). Enforced by
+# scripts/run_budget.py, not by the model: start a budget before the
+# task, check it before each step, spend after each step.
+# Per-role step caps already live above as max_steps; this section is
+# the task-level default and the overrun policy.
+run_budget:
+  default_max_steps: 20
+  # Task-level overrides (a task may set its own budget at start time).
+  # Defaults: small tasks 10, eval/audit runs 20, full RSI runs 40.
+  task_budgets:
+    small_fix: 10
+    eval_run: 20
+    rsi_run: 40
+  overrun_policy:
+    # Never silently continue past 2x budget.
+    at_budget: "stop new steps, snapshot current state"
+    at_2x_budget: "abort the task, roll back to the last green snapshot"
+    always:
+      - "log the decision in decision.tsv with outcome=failed"
+      - "escalate to the user with the snapshot name and the reason"

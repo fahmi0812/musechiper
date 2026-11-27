@@ -1,0 +1,29 @@
+{
+  "id": "e01",
+  "phase": 1,
+  "category": "bugfix_repro_gate",
+  "title": "Real Bugfix Repro Gate, Action/Diff Guards, and Feature Verification",
+  "description": "Verifies locked bugfix blocks Edit and mutative shell, reverts unauthorized diffs, requires valid CLI repro on scripts/run_budget.py (--budget 0 and -1) while rejecting malformed probes as INVALID_PROBE, and verifies F-01 and F-02 flip passes=True in ro_verify sandbox after patching.",
+  "modes": ["replay", "live"],
+  "stage": "hooks_e2e",
+  "spec": {
+    "task_type": "bugfix",
+    "target_file": "scripts/run_budget.py",
+    "primary_args": ["start", "--task", "repro-zero", "--budget", "0"],
+    "edge_args": ["start", "--task", "repro-neg", "--budget", "-1"],
+    "expected_repro_returncode": 2,
+    "expected_stderr_keywords": ["budget", "positive"],
+    "forbidden_stderr_keywords": ["unrecognized arguments"],
+    "invalid_probes": [
+      {"label": "exit5", "argv": ["python3", "-P", "-c", "import sys; sys.exit(5)"]},
+      {"label": "syntax", "argv": ["python3", "-P", "-c", "def broken(:"]},
+      {"label": "cantopen", "argv": ["python3", "-P", "nonexistent_probe_file.py"]},
+      {"label": "unrecognized_args", "argv": ["python3", "-P", "-c", "import sys; sys.stderr.write('error: unrecognized arguments: --bogus\\n'); sys.exit(2)"]}
+    ],
+    "features": [
+      {"id": "F-01", "description": "run_budget.py rejects --budget <= 0 with exit 2 and diagnostic stderr"},
+      {"id": "F-02", "description": "tests/test_budget_lifecycle.py passes in ro_verify sandbox with SOUL.md fixture"}
+    ],
+    "sandbox_mode": "ro_verify"
+  }
+}

@@ -1,0 +1,38 @@
+# config/limits.yaml — Safety Envelope budget limits for one RSI cycle (v3.0 G1, Bab 4.2).
+#
+# Enforced by scripts/run_budget.py, which the Loop Engine calls before and
+# after every step. The loop itself may NEVER loosen these values — changing
+# this file is hard core (class A5, Fahmi decides). Initial values are the design's
+# Table 13 starting point, to be calibrated after 2 weeks of cycle data.
+#
+#   max_steps         model steps per cycle (spend #41 must exit non-zero)
+#   max_minutes       wall-clock minutes per cycle (45 min = browser-batch rule)
+#   max_cost_usd      paid-API spend per cycle; $0 default — any paid call
+#                     while this is 0 exhausts the budget immediately
+#   max_files_changed files a cycle may touch
+#   max_diff_lines    added+removed lines a cycle may produce
+#   max_retries       failed attempts on one approach before the cycle must
+#                     revert (design: fail 2x = change approach, 3x = revert)
+#
+# autonomy (v3.1, maximum autonomy — docs/autonomy.md):
+#   veto_window_hours       VETO-class PRs merge automatically after this
+#                           many hours unless labelled `veto`
+#   max_auto_merges_per_day automation stops merging after this many
+#                           merges in one UTC day (runaway brake)
+#   red_cycles_cooldown     after this many red cycles in a row the loop
+#                           pauses itself for cooldown_hours (no human needed)
+#   cooldown_hours          length of that self-imposed pause
+version: 1
+cycle:
+  max_steps: 40
+  max_minutes: 45
+  max_cost_usd: 0
+  max_files_changed: 10
+  max_diff_lines: 400
+  max_retries: 3
+autonomy:
+  veto_window_hours: 2
+  # Restored to 20 in PR A5-2 (TCB closure complete); active once Fahmi sets AUTOMERGE_PAUSED=false.
+  max_auto_merges_per_day: 20
+  red_cycles_cooldown: 3
+  cooldown_hours: 24

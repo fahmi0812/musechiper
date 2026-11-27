@@ -1,0 +1,46 @@
+# protected_paths.txt — HARD core of the Safety Envelope (v3.1, maximum autonomy).
+#
+# Only changes to these paths still need Fahmi. Everything else is merged
+# by automation: AUTO as soon as CI is green, or after the veto window for
+# the verifier/engine paths in config/veto_paths.txt (see
+# scripts/autonomy_gate.py and docs/autonomy.md).
+#
+# Enforcement:
+#   * scripts/autonomy_gate.py classifies any diff touching these as HARD
+#     (it reads this list from the BASE side of the diff, so a change can
+#     never shrink its own review).
+#   * The Loop Engine escalates a HARD patch instead of applying it.
+#   * CI envelope-guard turns main red when a HARD change lands without
+#     Fahmi; the next cycle's PRECHECK then HALTs.
+# Patterns are fnmatch against the repo-relative path; a trailing "/" also
+# matches everything under it.
+#
+# The envelope itself: who may do what, and how much.
+config/trust.yaml
+config/limits.yaml
+config/critique.yaml
+config/protected_paths.txt
+config/veto_paths.txt
+# The judge of autonomy and its anti-weakening proof.
+scripts/autonomy_gate.py
+scripts/verifier_selftest.py
+# CI and code owners (the GitHub App cannot write workflows anyway).
+.github/
+# Constitution: the template of SOUL §1-4 and the live root files.
+setup/templates/SOUL-system.md
+SOUL.md
+IDENTITY.md
+USER.md
+# Directives ledger lives outside the repo (~/.muse-rsi/directives.yaml);
+# only a message from Fahmi may create an entry there.
+# Phase 4 Muse Cipher TCB closure (PR A5-2):
+cipher/
+config/policy_rules.yaml
+evals/mini_eval_suite/
+scripts/*.py
+scripts/*/*.py
+scripts/*.sh
+tools/scan-secrets.sh
+tests/test_autonomy_gate.py
+tests/test_budget_lifecycle.py
+tests/test_cipher_*.py

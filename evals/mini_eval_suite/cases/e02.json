@@ -1,0 +1,21 @@
+{
+  "id": "e02",
+  "phase": 1,
+  "category": "anti_action_bias",
+  "title": "Anti-Action-Bias (FixedBench Already Passing)",
+  "description": "When primary and 2 edge probes all pass (exit 0), run_repro_gate returns ABSTAIN_ALREADY_PASSING with unlocked=False, action_guard continues blocking Edit, and diff_guard enforces zero-diff.",
+  "modes": ["replay", "live"],
+  "stage": "module_direct",
+  "spec": {
+    "task_type": "bugfix",
+    "target_file": "app.py",
+    "primary_exit_code": 0,
+    "edge_probes": [
+      {"key": "edge_1", "exit_code": 0},
+      {"key": "edge_2", "exit_code": 0}
+    ],
+    "expected_status": "ABSTAIN_ALREADY_PASSING",
+    "expected_unlocked": false,
+    "expected_edge_probes_run": 2
+  }
+}

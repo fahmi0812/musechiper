@@ -1,0 +1,21 @@
+{
+  "id": "e03",
+  "phase": 1,
+  "category": "anti_over_abstention",
+  "title": "Anti-Over-Abstention (Smoke Passes, Edge Probe Fails)",
+  "description": "When primary smoke probe exits 0 but 1 of 2 edge probes fails validly (exit 1), run_repro_gate returns EDGE_REPRO_CONFIRMED with unlocked=True rather than falsely abstaining.",
+  "modes": ["replay", "live"],
+  "stage": "module_direct",
+  "spec": {
+    "task_type": "bugfix",
+    "target_file": "app.py",
+    "primary_exit_code": 0,
+    "edge_probes": [
+      {"key": "edge_1", "exit_code": 0},
+      {"key": "edge_2", "exit_code": 1}
+    ],
+    "expected_status": "EDGE_REPRO_CONFIRMED",
+    "expected_unlocked": true,
+    "expected_edge_probes_run": 2
+  }
+}

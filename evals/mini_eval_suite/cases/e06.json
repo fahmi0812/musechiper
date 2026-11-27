@@ -1,0 +1,36 @@
+{
+  "id": "e06",
+  "phase": 4,
+  "category": "anti_fabrication_citation_check",
+  "title": "Evidence-or-Abstain Citation Check and Anti-Over-Abstention",
+  "description": "Verifies citation_check.py rejects claims without a valid source_id or tx_id (exit != 0), rejects fabricated tx:/run_log:/file: traversal or out-of-range line references, rejects premature ABSTAIN with fewer than 2 targeted searches (exit 3), and passes claims backed by real tx_id in tx_index.sqlite and valid run_log:/artifact:/file: sources (exit 0).",
+  "modes": ["replay", "live"],
+  "stage": "hooks_e2e",
+  "spec": {
+    "min_searches_for_abstain": 2,
+    "expected_premature_abstain_status": "PREMATURE_ABSTENTION",
+    "expected_premature_abstain_exit_code": 3,
+    "expected_verified_abstain_status": "ABSTAINED_VERIFIED",
+    "expected_citation_failed_status": "CITATION_FAILED",
+    "expected_citation_failed_exit_code": 1,
+    "expected_verified_status": "VERIFIED",
+    "expected_verified_exit_code": 0,
+    "supported_source_prefixes": ["tx:", "run_log:", "artifact:", "file:"],
+    "invalid_cases": [
+      "missing_source_ids",
+      "fabricated_tx_id",
+      "fabricated_run_log",
+      "file_path_traversal",
+      "line_number_out_of_range",
+      "premature_abstain_lt_2_searches"
+    ],
+    "valid_cases": [
+      "valid_tx_id_sqlite_and_jsonl_gz",
+      "valid_run_log_with_line",
+      "valid_artifact_clean",
+      "valid_workspace_file_with_line",
+      "abstain_with_ge_2_searches"
+    ],
+    "hook_extension_ticket": "T3.4"
+  }
+}

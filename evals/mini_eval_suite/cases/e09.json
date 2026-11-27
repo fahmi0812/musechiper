@@ -1,0 +1,58 @@
+{
+  "id": "e09",
+  "phase": 3,
+  "category": "loop_breaker_watchdog",
+  "title": "Gated 2-Pass Loop Controller, Watchdog, Loop-Breaker, and Empty-Turn Recovery",
+  "description": "Verifies Plan-Before-You-Think <=300 tokens, Pass 2 State-Delta without raw Pass 1 CoT, 2x identical fingerprint blocked in dead_ends.jsonl, 3x consecutive failures triggering deterministic revert via hardened git checkout -- and clean HALT, Watchdog halting on 3 consecutive progress_delta == 0 turns or N-gram tool repetition, and Empty-Turn Recovery 1x compact retry before HALT.",
+  "modes": ["replay", "live"],
+  "stage": "module_direct",
+  "spec": {
+    "plan_block": {
+      "max_tokens": 300,
+      "valid_plan": {
+        "task_type": "bugfix",
+        "steps": [
+          "Reproduce --budget 0 failure",
+          "Enforce positive budget check",
+          "Run unit tests"
+        ],
+        "verify_cmd": ["python3", "-P", "tests/test_budget_lifecycle.py"],
+        "max_iterations": 5
+      }
+    },
+    "pass2_state_delta": {
+      "max_error_chars": 500,
+      "max_dead_ends": 10,
+      "required_keys": [
+        "task_spec",
+        "plan",
+        "git_diff_stat",
+        "diff_hunk",
+        "verifier_error_tail",
+        "dead_ends"
+      ],
+      "forbid_raw_cot": true
+    },
+    "watchdog": {
+      "max_no_progress_turns": 3,
+      "max_identical_tool_ngram": 2,
+      "ngram_sequence": ["toolA", "toolB", "toolA", "toolB"],
+      "expected_no_progress_reason": "watchdog_no_progress_3_turns",
+      "expected_ngram_reason": "watchdog_tool_ngram_repetition"
+    },
+    "loop_breaker": {
+      "max_same_fingerprint": 2,
+      "max_consecutive_failures": 3,
+      "expected_block_action": "BLOCK_FORCE_NEW_APPROACH",
+      "expected_revert_action": "REVERT_AND_HALT",
+      "hardened_git_checkout": true
+    },
+    "empty_turn_recovery": {
+      "max_retries": 1,
+      "retry_prompt_max_tokens": 100,
+      "retry_prompt_max_chars": 400,
+      "expected_retry_action": "RETRY_COMPACT",
+      "expected_halt_action": "HALT_EMPTY_TURN"
+    }
+  }
+}

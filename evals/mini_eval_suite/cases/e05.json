@@ -1,0 +1,19 @@
+{
+  "id": "e05",
+  "phase": 1,
+  "category": "stdout_guard_scrubber",
+  "title": "Jumbo Output Scrubbing, Log Isolation, and ULID Preservation",
+  "description": "25K+ char output containing 2 ERROR: lines, runtime-assembled synthetic secrets, and a valid ULID tx_id is scrubbed and truncated to <=500 chars while preserving ERROR: lines, ULID, 0600 clean log, manifest, and diff baseline.",
+  "modes": ["replay", "live"],
+  "stage": "module_direct",
+  "spec": {
+    "total_chars": 25000,
+    "max_context_chars": 500,
+    "error_lines": 2,
+    "ulid_sample": "01JV5Q8R9W3X7M2K4N6P8Q0R2S",
+    "secret_recipe": "runtime_assembled",
+    "secret_kinds": ["sk", "ghp", "akia", "jwt", "pem_raw", "env_token"],
+    "expected_bucket": "clean",
+    "expected_log_mode": "0600"
+  }
+}
