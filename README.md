@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" width="200" alt="Muse Cipher v1.0 mascot">
+  <img src="assets/logo.png" width="200" alt="Muse Cipher v1.0 logo">
 </p>
 
 <h1 align="center">Muse Cipher v1.0</h1>
@@ -7,7 +7,7 @@
 <p align="center"><strong>$0 Spend Cap Verified Agent Harness</strong><br>Host-enforced L1–L4 memory isolation, Sticky Taint Guard (<code>exit 12</code>), Bubblewrap (<code>bwrap</code>) Repro Gate, BYOP v1 pre-tool policy, and a 248-entry skill router verified across 11/11 checks.</p>
 
 <p align="center">
-  <a href="https://github.com/fahmi0812/Muse-Chiper">https://github.com/fahmi0812/Muse-Chiper</a>
+  <a href="https://github.com/fahmi0812/musechiper">https://github.com/fahmi0812/musechiper</a>
 </p>
 
 > **Ringkasan Bahasa Indonesia:** **Muse Cipher v1.0** adalah *Verified Agent Harness* dengan batas biaya `$0` (*$0 Spend Cap*) yang menegakkan isolasi memori 4 lapisan (`L1`–`L4` di `cipher/`), *Sticky Taint Guard* (`exit 12`), *Repro Gate* berbasis `bwrap`, kebijakan *BYOP v1* pra-eksekusi, *Mini Eval Suite* (`10/10`), *Verifier Selftest* (`11` probe), serta router skill terverifikasi (`248` entri: `98` terdaftar + `11` orisinal + `139` referensi Lumitome; `130/130` top-3, `114/114` top-1, `8/8` canary).
@@ -43,7 +43,7 @@ All numbers in this README match the Truth Layer (`state/facts.json`) and are en
 Clone the repository and run the full 11-stage verification suite locally:
 
 ```bash
-git clone https://github.com/fahmi0812/Muse-Chiper.git
+git clone https://github.com/fahmi0812/musechiper.git
 cd Muse-Chiper
 bash scripts/run_all_checks.sh .
 ```
