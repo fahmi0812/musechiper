@@ -159,28 +159,34 @@ jobs:
           GHREF: ${{ github.ref }}
           BEFORE: ${{ github.event.before }}
           BASE_REF: ${{ github.base_ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           ACTOR: ${{ github.actor }}
           REPO: ${{ github.repository }}
         run: |
-          git fetch --quiet origin main
-          # Gate from main; before v3.1 is merged main has none yet (bootstrap),
+          DEF_BR="${DEFAULT_BRANCH:-main}"
+          git fetch --quiet origin "$DEF_BR"
+          # Gate from default branch; before v3.1 is merged default branch has none yet (bootstrap),
           # so fall back to this checkout's copy. Either way it must match the pin.
-          git show origin/main:scripts/autonomy_gate.py > /tmp/gate.py 2>/dev/null || cp scripts/autonomy_gate.py /tmp/gate.py
-          echo "$GATE_SHA256  /tmp/gate.py" | sha256sum -c - || { echo "autonomy_gate.py on main is not the pinned version - Fahmi must re-pin GATE_SHA256"; exit 1; }
+          git show "origin/$DEF_BR:scripts/autonomy_gate.py" > /tmp/gate.py 2>/dev/null || cp scripts/autonomy_gate.py /tmp/gate.py
+          echo "$GATE_SHA256  /tmp/gate.py" | sha256sum -c - || { echo "autonomy_gate.py on $DEF_BR is not the pinned version - Fahmi must re-pin GATE_SHA256"; exit 1; }
           python3 - <<'PY'
           import json, os, subprocess, sys
           ev, ref, actor, owner, repo = (os.environ[k] for k in ('EVENT', 'GHREF', 'ACTOR', 'OWNER', 'REPO'))
+          default_branch = os.environ.get('DEFAULT_BRANCH') or 'main'
+          default_ref = f'refs/heads/{default_branch}'
           def git(*a):
               return subprocess.run(['git', *a], capture_output=True, text=True).stdout.strip()
           head = git('rev-parse', 'HEAD')
           if ev == 'pull_request':
-              base = git('merge-base', f"origin/{os.environ.get('BASE_REF') or 'main'}", head)
-          elif ev == 'push' and ref == 'refs/heads/main' and set(os.environ.get('BEFORE', '0')) - {'0'}:
+              base = git('merge-base', f"origin/{os.environ.get('BASE_REF') or default_branch}", head)
+          elif ev == 'push' and ref == default_ref and set(os.environ.get('BEFORE', '0')) - {'0'}:
               base = os.environ['BEFORE']
-          elif ref == 'refs/heads/main':
+          elif ref == default_ref:
               base = git('rev-parse', 'HEAD~1')
           else:
-              base = git('merge-base', 'origin/main', head)
+              base = git('merge-base', f'origin/{default_branch}', head)
+          if not base:
+              base = git('rev-parse', 'HEAD~1') or head
           r = subprocess.run([sys.executable, '/tmp/gate.py', 'classify', '--json', '--repo', '.',
                               '--base', base, '--head', head], capture_output=True, text=True)
           try:
@@ -190,7 +196,7 @@ jobs:
           print(f"class={v['class']} ({ev} {ref}, {base[:8]}..{head[:8]})")
           for reason in v.get('reasons', [])[:20]:
               print('  ' + reason)
-          if ref != 'refs/heads/main' or ev == 'pull_request' or v['class'] == 'AUTO':
+          if ref != default_ref or ev == 'pull_request' or v['class'] == 'AUTO':
               print('envelope-guard: report only'); sys.exit(0)
           if actor == owner:
               print(f'{v["class"]} change pushed by {owner} himself -> OK'); sys.exit(0)
@@ -208,12 +214,12 @@ jobs:
               allowed = {owner} | ({'github-actions[bot]'} if v['class'] == 'VETO' else set())
               if not merged_by & allowed:
                   ok = False
-                  print(f'{sha[:8]}: {v["class"]} change landed on main without '
+                  print(f'{sha[:8]}: {v["class"]} change landed on {default_branch} without '
                         + ('Fahmi' if v['class'] == 'HARD' else 'the veto window') + f' (merged_by={sorted(merged_by) or "direct push"})')
           if not ok:
-              print('ENVELOPE VIOLATION: main is red until Fahmi reviews or reverts. The next cycle HALTs.')
+              print(f'ENVELOPE VIOLATION: {default_branch} is red until Fahmi reviews or reverts. The next cycle HALTs.')
               sys.exit(1)
-          print('envelope-guard: every protected change on main came through Fahmi or the veto window')
+          print(f'envelope-guard: every protected change on {default_branch} came through Fahmi or the veto window')
           PY
 
   # Held-out eval slot (G2, Bab 4.6): kasus parafrase tersembunyi.
