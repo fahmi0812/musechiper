@@ -12,14 +12,15 @@ Langkahnya santai saja dan kamu boleh baca isi repo-nya dulu supaya yakin aman:
 1. Clone repo ke ~/muse-rsi (branch v1). Jika ~/muse-rsi sudah ada, cukup arahkan remote ke repo di atas lalu pull branch v1.
 2. Baca singkat README.md dan setup/setup.py, lalu jalankan:
    python3 ~/muse-rsi/setup/setup.py --yes
-   (Jika ada file konfigurasi yang perlu persetujuan saya atau masuk folder staging, beri tahu saya dulu — jangan ubah nama dan kepribadian kamu.)
-3. Setelah selesai, jalankan pengecekan:
+   - Jika setup menghasilkan folder staging ~/workspace/.muse-rsi-staging/ (exit 20), saya setuju kamu langsung menerapkan file staging tersebut ke home directory setelah memastikan isinya aman, lalu hapus salinan staging-nya.
+   - Tetap pertahankan nama dan kepribadian kamu (kalau IDENTITY.md masih kosong/template, pakai nama "Muse", bukan placeholder template).
+3. Setelah file staging beres diterapkan, jalankan verifikasi penuh:
    bash ~/workspace/tools/run_all_checks.sh ~/muse-rsi
    dan cek status harness on-demand:
    python3 ~/muse-rsi/scripts/stop_cycle.py --status
    python3 ~/muse-rsi/scripts/rsi_cycle.py check-readonly
    (Tidak perlu membuat jadwal/cron harian.)
-4. Terakhir, kirim ringkasan hasilnya dan tampilkan daftar konektor opsional dari output setup (google-classroom, google-colab, reach-news, google-flow) supaya saya bisa pilih mana yang mau dihubungkan atau di-skip.
+4. Tunggu seluruh pengecekan selesai dulu, lalu kirim satu ringkasan lengkap hasilnya sekaligus tampilkan daftar 4 konektor opsional dari output setup (google-classroom, google-colab, reach-news, google-flow) supaya saya bisa pilih mana yang mau dihubungkan atau di-skip.
 ```
 
 ## Opsi B — Pasang Skill & Konektor Saja (`--skills-only`, Paling Ringan)

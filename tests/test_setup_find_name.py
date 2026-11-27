@@ -43,6 +43,17 @@ class FindNameEscapedTests(unittest.TestCase):
         self.assertIsNone(find_name('- **User:** somebody', 'Role'))
         self.assertIsNone(find_name('', 'Name'))
 
+    def test_blank_identity_placeholders_ignored(self):
+        self.assertIsNone(find_name('- **Name:** _(what you will be called)_', 'Name'))
+        self.assertIsNone(find_name('- **Role:** *(pick something you like)*', 'Role'))
+        self.assertIsNone(find_name('- **Name:** <your name>', 'Name'))
+        self.assertIsNone(find_name('- **Name:** [TBD]', 'Name'))
+
+    def test_real_name_with_trailing_parens_preserved(self):
+        self.assertEqual(
+            find_name('- **Name:** KimiCharmi (v1)', 'Name'),
+            'KimiCharmi (v1)')
+
 
 if __name__ == '__main__':
     unittest.main()

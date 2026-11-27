@@ -155,6 +155,30 @@ def merge_identity(existing, template, agent_name, agent_role):
     return template.replace('{AGENT_NAME}', agent_name).replace('{AGENT_ROLE}', agent_role)
 
 
+def _is_placeholder_value(val, key='Name'):
+    """Return True when a captured IDENTITY/USER field is blank or template placeholder text."""
+    core = val.strip().strip('*_`"\'').strip()
+    if not core:
+        return True
+    low = core.lower()
+    if low in ('name', 'role', key.lower(), 'tbd', 'todo', 'none', 'n/a', '-', '—', '...'):
+        return True
+    if ((core.startswith('(') and core.endswith(')'))
+            or (core.startswith('<') and core.endswith('>'))
+            or (core.startswith('[') and core.endswith(']'))
+            or (core.startswith('{') and core.endswith('}'))):
+        return True
+    phrases = (
+        'fill in',
+        'what you will be called',
+        'pick something',
+        'your name',
+        'placeholder',
+        'replace me',
+    )
+    return any(p in low for p in phrases)
+
+
 def find_name(text, key='Name'):
     """Find a `Name:` / `Role:` value in any common Markdown shape:
     bullet or plain, bold inside or outside the colon, any case, table
@@ -175,10 +199,9 @@ def find_name(text, key='Name'):
         r'(?m)^#+\s*' + key + r':\s*(.+?)\s*$',
     ]
     for pat in patterns:
-        m = re.search(pat, text, re.IGNORECASE)
-        if m:
+        for m in re.finditer(pat, text, re.IGNORECASE):
             v = m.group(1).strip().strip('*').strip().strip('"').strip("'").strip()
-            if v and 'fill in' not in v.lower() and v.lower() not in ('name', key.lower()):
+            if v and not _is_placeholder_value(v, key=key):
                 return v
     return None
 
