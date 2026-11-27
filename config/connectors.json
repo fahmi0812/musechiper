@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "catalog_version": "1.0.0",
+  "connectors": [
+    {
+      "id": "google-classroom",
+      "name": "Google Classroom (Student MCP)",
+      "category": "education",
+      "priority": 1,
+      "recommended": true,
+      "cost_model": "free_forever",
+      "spend_cap_usd": 0.0,
+      "auth_mode": "google_oauth_desktop",
+      "taint_level": "TAINT_EXTERNAL",
+      "upstream": "AnonymousOnyx22/google-classroom-student-mcp",
+      "endpoint_or_package": "npx -y google-classroom-student-mcp",
+      "default_flags": {
+        "read_only": true
+      },
+      "read_only": true,
+      "shared_gcp_project_with": "google-colab",
+      "token_expiry_days_testing": 7,
+      "tools_count": 14,
+      "summary_id": "Konektor read-only Google Classroom (14 tools: get_todo, get_upcoming_due_dates, get_missing_assignments, get_my_grades, get_target_grade, get_whats_new, export_due_dates_calendar, dll.).",
+      "setup_steps": [
+        "Buat atau gunakan 1 Google Cloud Project yang sama dengan google-colab, lalu aktifkan Google Classroom API.",
+        "Buat OAuth 2.0 Client ID bertipe Desktop App dan unduh file credentials JSON.",
+        "Jalankan: python3 ~/workspace/tools/muse-connectors.py connect google-classroom --credentials-file /path/to/credentials.json (disimpan di ~/.config/muse/vault/google-classroom/ dengan chmod 600)."
+      ],
+      "caveats": [
+        "100% read-only: seluruh pemanggilan tool mutating ditolak oleh wrapper.",
+        "Token OAuth berstatus Testing kedaluwarsa setiap 7 hari — jalankan `muse-connectors.py reauth google-classroom` bila habis masa berlaku."
+      ]
+    },
+    {
+      "id": "google-colab",
+      "name": "Google Colab (Official Hosted MCP)",
+      "category": "compute",
+      "priority": 2,
+      "recommended": true,
+      "cost_model": "free_tier_only",
+      "spend_cap_usd": 0.0,
+      "auth_mode": "google_oauth_desktop",
+      "taint_level": "TAINT_EXTERNAL",
+      "upstream": "Official Google Hosted Colab MCP",
+      "endpoint_or_package": "https://colaboratory.googleapis.com/mcp",
+      "default_flags": {
+        "headless": true,
+        "transport": "http_jsonrpc_2.0",
+        "api_version": "v1beta"
+      },
+      "read_only": false,
+      "shared_gcp_project_with": "google-classroom",
+      "token_expiry_days_testing": 7,
+      "summary_id": "Klien HTTP JSON-RPC 2.0 headless ke Official Google Hosted Colab MCP (https://colaboratory.googleapis.com/mcp, Colab API v1beta) tanpa membuka tab browser.",
+      "setup_steps": [
+        "Gunakan 1 Google Cloud Project yang sama dengan google-classroom (atau proyek baru), aktifkan akses Colab API / OAuth Desktop.",
+        "Simpan token OAuth JSON ke vault: python3 ~/workspace/tools/muse-connectors.py connect google-colab --credentials-file /path/to/token.json.",
+        "Uji koneksi headless: python3 ~/workspace/tools/muse-connectors.py run google-colab --method tools/list."
+      ],
+      "caveats": [
+        "Menggunakan Official Hosted Colab MCP (https://colaboratory.googleapis.com/mcp), BUKAN googlecolab/colab-mcp yang memerlukan browser.",
+        "Terbatas pada kuota free-tier Google Colab ($0.0 spend cap).",
+        "Token OAuth berstatus Testing kedaluwarsa setiap 7 hari — jalankan `muse-connectors.py reauth google-colab` bila perlu refresh."
+      ]
+    },
+    {
+      "id": "reach-news",
+      "name": "Reach News & Research Feeds (reach-mcp)",
+      "category": "research_feeds",
+      "priority": 3,
+      "recommended": false,
+      "cost_model": "free_core_no_login",
+      "spend_cap_usd": 0.0,
+      "auth_mode": "none_or_rss_config",
+      "taint_level": "TAINT_EXTERNAL",
+      "upstream": "xyonium/reach-mcp",
+      "endpoint_or_package": "uvx reach-mcp",
+      "default_flags": {
+        "synthesize": false,
+        "max_chars_per_item": 500
+      },
+      "read_only": true,
+      "summary_id": "Agregator riset & berita gratis tanpa login (Reddit, HN, arXiv, GitHub, Techmeme, Lobste.rs, Stack Overflow, YouTube yt-dlp, custom RSS_FEEDS) dengan synthesize=false.",
+      "setup_steps": [
+        "Tidak memerlukan login atau API key berbayar untuk sumber inti.",
+        "Aktifkan langsung (opsional dengan daftar feed): python3 ~/workspace/tools/muse-connectors.py connect reach-news --rss-feeds https://arxiv.org/rss/cs.AI."
+      ],
+      "caveats": [
+        "Flag synthesize=false dikunci default untuk menjaga $0 Spend Cap dan mencegah panggilan LLM berbayar.",
+        "Semua konten eksternal diberi taint TAINT_EXTERNAL dan dibatasi max_chars_per_item=500."
+      ]
+    },
+    {
+      "id": "google-flow",
+      "name": "Google Flow (gflow-cli)",
+      "category": "media_generation",
+      "priority": 4,
+      "recommended": false,
+      "cost_model": "free_images_no_spend_default",
+      "spend_cap_usd": 0.0,
+      "auth_mode": "local_chrome_profile",
+      "taint_level": "TAINT_EXTERNAL",
+      "upstream": "ffroliva/gflow-cli",
+      "endpoint_or_package": "uv tool install gflow-cli",
+      "default_flags": {
+        "no_spend": true
+      },
+      "read_only": false,
+      "summary_id": "Generasi gambar gratis (Nano Banana / Imagen 4) & scene stitching lewat gflow-cli dengan --no-spend terkunci default.",
+      "setup_steps": [
+        "Pasang gflow-cli secara user-level: uv tool install gflow-cli.",
+        "Login memakai profil Chrome terpisah: gflow auth login --browser chrome.",
+        "Daftarkan di Muse dengan pengaman default --no-spend: python3 ~/workspace/tools/muse-connectors.py connect google-flow."
+      ],
+      "caveats": [
+        "Otomasi Chrome lokal tidak resmi memiliki risiko ToS — wajib gunakan profil Chrome terpisah.",
+        "--no-spend dikunci keras secara default untuk memblokir tool pemotong kredit Veo; hanya gambar Nano Banana/Imagen 4 & scene stitching gratis yang diizinkan.",
+        "3 model lama (veo-fast, veo-quality, omni-flash) pensiun 2026-12-05 — gunakan veo-lite atau omni-1.2."
+      ]
+    }
+  ]
+}

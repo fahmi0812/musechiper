@@ -5,10 +5,10 @@
 # character are never changed.
 #
 # Fastest use (read this file first if you like — it is short):
-#   curl -sSL https://raw.githubusercontent.com/fahmi0812/muse-rsi/main/install.sh | bash
+#   curl -sSL https://raw.githubusercontent.com/fahmi0812/musechiper/v1/install.sh | bash
 #
 # Or download it first, then run it:
-#   curl -sSL -o muse-rsi-install.sh https://raw.githubusercontent.com/fahmi0812/muse-rsi/main/install.sh
+#   curl -sSL -o muse-rsi-install.sh https://raw.githubusercontent.com/fahmi0812/musechiper/v1/install.sh
 #   bash muse-rsi-install.sh [--no-visual-check] [--no-gitleaks] [--skills-only]
 #
 # When a step fails it does not stop to ask: it repairs the cause (retry,
@@ -17,13 +17,13 @@
 # It never deletes user data (moves aside / backs up instead), never skips
 # the secret scan silently, and never uses sudo with a password prompt.
 #
-# Env: MUSE_RSI_DIR (default ~/muse-rsi), MUSE_RSI_BRANCH (default main),
+# Env: MUSE_RSI_DIR (default ~/muse-rsi), MUSE_RSI_BRANCH (default v1),
 # MUSE_RSI_USE_ZIP=1 (skip git, download the repo ZIP instead).
 set -u
 
 REPO_DIR="${MUSE_RSI_DIR:-$HOME/muse-rsi}"
-BRANCH="${MUSE_RSI_BRANCH:-main}"
-REPO_URL="https://github.com/fahmi0812/Muse-Chiper"
+BRANCH="${MUSE_RSI_BRANCH:-v1}"
+REPO_URL="https://github.com/fahmi0812/musechiper"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 FIXES=0
 fix() { FIXES=$((FIXES + 1)); echo "  [fix] $*"; }
@@ -75,8 +75,14 @@ fetch_zip() {  # -> repo at $REPO_DIR (an existing non-checkout dir is moved asi
     fix "unzip not found -> extracting with Python"
     python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$tmp_dir/repo.zip" "$tmp_dir"
   fi
-  src="$(find "$tmp_dir" -mindepth 1 -maxdepth 1 -type d -name 'muse-rsi-*' | head -1)"
-  [ -n "$src" ] || { echo "ERROR: ZIP had no muse-rsi folder"; return 1; }
+  src=""
+  for cand in "$tmp_dir"/*/; do
+    if [ -f "${cand}setup/setup.py" ]; then
+      src="${cand%/}"
+      break
+    fi
+  done
+  [ -n "$src" ] || { echo "ERROR: ZIP had no folder containing setup/setup.py"; return 1; }
   if [ -e "$REPO_DIR" ] && [ -n "$(ls -A "$REPO_DIR" 2>/dev/null)" ]; then
     mv "$REPO_DIR" "$REPO_DIR.old-$STAMP" && fix "moved the old $REPO_DIR aside to $REPO_DIR.old-$STAMP (nothing deleted)"
   else
@@ -105,6 +111,10 @@ fetch_zip() {  # -> repo at $REPO_DIR (an existing non-checkout dir is moved asi
 # --- get or update the repo ---------------------------------------------
 if [ -d "$REPO_DIR/.git" ] && [ -z "${MUSE_RSI_USE_ZIP:-}" ] && command -v git >/dev/null 2>&1; then
   echo "Updating existing copy at $REPO_DIR to $BRANCH ..."
+  cur_url="$(git -C "$REPO_DIR" remote get-url origin 2>/dev/null || true)"
+  if [ -n "$cur_url" ] && [ "$cur_url" != "$REPO_URL" ] && [ "$cur_url" != "$REPO_URL.git" ]; then
+    git -C "$REPO_DIR" remote set-url origin "$REPO_URL" && fix "updated git origin from $cur_url to $REPO_URL"
+  fi
   updated=0
   for i in 1 2 3; do
     if git -C "$REPO_DIR" fetch --quiet origin "$BRANCH"; then updated=1; break; fi

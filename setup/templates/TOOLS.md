@@ -29,3 +29,9 @@ file holds only what is unique here.
   routing eval must pass every time the registry changes. Repo numbers
   (registry total, eval score) live in `state/facts.json` — read them
   there, never copy them here by hand.
+- Optional connectors (`~/workspace/tools/muse-connectors.py`): manage
+  with `status`, `connect`, `skip`, `reauth`, `doctor`; credentials stay
+  in `~/.config/muse/vault/` (`chmod 700`/`600`), `$0` defaults locked
+  (`google-classroom` read-only, `google-colab` headless
+  `colaboratory.googleapis.com/mcp`, `reach-news` `synthesize=false`,
+  `google-flow` `--no-spend`), and all outputs carry `TAINT_EXTERNAL`.

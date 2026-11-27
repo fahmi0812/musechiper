@@ -427,6 +427,11 @@ def main():
     user_md = read_home('USER.md')
     memory = read_home('MEMORY.md')
     agents = read_home('AGENTS.md')
+    is_update = (
+        (home / 'workspace' / 'custom-skills' / 'muse-rsi').exists()
+        or (soul is not None and SYS_START in soul)
+        or (home / '.config' / 'muse' / 'connectors_state.json').exists()
+    )
     found_name = find_name(identity)
     agent_name = found_name or args.name or 'Muse'
     user_name = find_name(user_md) or args.user_name
@@ -669,6 +674,52 @@ def main():
         return 'ok'
     runner.step('9-tool-scripts', do_tool_scripts)
 
+    def do_connectors():
+        if args.dry_run:
+            log('  [dry-run] would install muse-connectors.py + connectors.json and check optional connector notice')
+            return ''
+        tools = HEALER.ensure_dir(home / 'workspace' / 'tools')
+        conn_script_src = repo / 'tools' / 'muse-connectors.py'
+        conn_cfg_src = repo / 'config' / 'connectors.json'
+        conn_script_dest = tools / 'muse-connectors.py'
+        conn_cfg_dest = tools / 'connectors.json'
+        if conn_script_src.exists():
+            shutil.copyfile(conn_script_src, conn_script_dest)
+            os.chmod(conn_script_dest, 0o755)
+        if conn_cfg_src.exists():
+            shutil.copyfile(conn_cfg_src, conn_cfg_dest)
+            os.chmod(conn_cfg_dest, 0o644)
+        log('[9b] muse-connectors.py + connectors.json installed')
+        if not (conn_script_dest.exists() and conn_cfg_dest.exists()):
+            return ''
+        event = 'update' if is_update else 'install'
+        try:
+            r = subprocess.run(
+                [
+                    sys.executable,
+                    str(conn_script_dest),
+                    'notify',
+                    '--event',
+                    event,
+                    '--home',
+                    str(home),
+                    '--config',
+                    str(conn_cfg_dest),
+                ],
+                cwd=str(tools),
+                capture_output=True,
+                text=True,
+                timeout=30,
+                stdin=subprocess.DEVNULL,
+            )
+            if r.returncode == 0:
+                return (r.stdout or '').strip()
+            log(f'[9b] connectors notify warning (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:200]}')
+        except Exception as e:  # noqa: BLE001 - optional connectors notice must never break setup
+            log(f'[9b] connectors notify warning: {e}')
+        return ''
+    connector_notice_output = runner.step('9b-connectors', do_connectors)
+
     # --- 10. verify ---
     if not args.dry_run:
         def do_scan():
@@ -731,6 +782,10 @@ def main():
         log('NEXT STEP — on-demand RSI maintenance (no 24h cron job needed):')
         log('  Run `python3 scripts/rsi_cycle.py run` on-demand when evidence or')
         log('  anomalies require a verified harness cycle.')
+        if connector_notice_output:
+            log('')
+            for ln in connector_notice_output.splitlines():
+                log(ln)
     if staged:
         log('')
         log('ACTION REQUIRED — the shell cannot write these files on this machine:')
