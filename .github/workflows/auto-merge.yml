@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
@@ -63,12 +63,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PAUSED: ${{ vars.AUTOMERGE_PAUSED }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           python3 - <<'PY'
           import datetime, json, os, subprocess, sys
           import yaml
 
           R, OWNER = os.environ['REPO'], os.environ['OWNER']
+          DEFAULT_BRANCH = os.environ.get('DEFAULT_BRANCH') or 'main'
           if os.environ.get('PAUSED', '').strip().lower() == 'true':
               print('AUTOMERGE_PAUSED=true -> nothing is merged'); sys.exit(0)
 
@@ -108,7 +110,7 @@ jobs:
               git('fetch', '--quiet', 'origin', ref)
               title = git('log', '-1', '--format=%s', f'origin/{ref}').stdout.strip() or ref
               pr = gh(f'repos/{R}/pulls', '-X', 'POST', '-f', f'title={title}', '-f', f'head={ref}',
-                      '-f', 'base=main', '-f',
+                      '-f', f'base={DEFAULT_BRANCH}', '-f',
                       'body=Opened by auto-merge (v3.1). Review class decided by scripts/autonomy_gate.py. '
                       'Label `veto` to stop it.')
               if pr:
@@ -135,9 +137,9 @@ jobs:
                   print(f'#{num} vetoed by Fahmi -> not merged'); continue
               sha = p['head']['sha']
               git('fetch', '--quiet', 'origin', ref)
-              base = git('merge-base', 'origin/main', sha).stdout.strip()
+              base = git('merge-base', f'origin/{DEFAULT_BRANCH}', sha).stdout.strip()
               res = subprocess.run([sys.executable, '-I', '/tmp/gate.py', 'classify', '--json',
-                                    '--repo', '.', '--base', base or 'origin/main', '--head', sha],
+                                    '--repo', '.', '--base', base or f'origin/{DEFAULT_BRANCH}', '--head', sha],
                                    capture_output=True, text=True)
               try:
                   verdict = json.loads(res.stdout[res.stdout.index('{'):])
@@ -184,5 +186,5 @@ jobs:
           # Merges made with the workflow token do not trigger push workflows:
           # re-run validate on main so the envelope-guard sees every merge.
           if merged_any:
-              gh(f'repos/{R}/actions/workflows/validate.yml/dispatches', '-X', 'POST', '-f', 'ref=main')
+              gh(f'repos/{R}/actions/workflows/validate.yml/dispatches', '-X', 'POST', '-f', f'ref={DEFAULT_BRANCH}')
           PY
