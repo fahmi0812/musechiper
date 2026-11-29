@@ -1081,6 +1081,23 @@ def run_google_colab(
     )
 
 
+def _build_direct_env(
+    env: Mapping[str, str] | None = None,
+    *,
+    use_proxy: bool = False,
+) -> dict[str, str]:
+    child_env = dict(os.environ if env is None else env)
+    if not use_proxy:
+        for key in [
+            k for k in child_env
+            if k.lower().endswith("_proxy") and k.lower() != "no_proxy"
+        ]:
+            child_env.pop(key, None)
+        child_env["NO_PROXY"] = "*"
+        child_env["no_proxy"] = "*"
+    return child_env
+
+
 def run_reach_news(
     *,
     home: pathlib.Path,
@@ -1088,6 +1105,7 @@ def run_reach_news(
     tool: str | None = None,
     args_dict: dict[str, Any] | None = None,
     allow_llm_synthesis: bool = False,
+    use_proxy: bool = False,
     dry_run: bool = False,
     max_chars: int = DEFAULT_MAX_CHARS,
     runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
@@ -1122,6 +1140,7 @@ def run_reach_news(
         "tool": tool or "search",
         "arguments": call_args,
         "rss_feeds": feeds,
+        "use_proxy": bool(use_proxy),
     }
     if dry_run:
         return make_envelope(
@@ -1141,7 +1160,7 @@ def run_reach_news(
             env=env,
         )
 
-    child_env = dict(os.environ if env is None else env)
+    child_env = _build_direct_env(env, use_proxy=use_proxy)
     if feeds:
         child_env["RSS_FEEDS"] = ",".join(feeds)
     exec_fn = runner or subprocess.run
@@ -1360,6 +1379,7 @@ def cmd_run(args: argparse.Namespace, home: pathlib.Path, catalog: dict[str, Any
             tool=tool,
             args_dict=args_dict,
             allow_llm_synthesis=bool(getattr(args, "allow_llm_synthesis", False)),
+            use_proxy=bool(getattr(args, "use_proxy", False)),
             dry_run=dry_run,
             max_chars=max_chars,
         )
@@ -1437,6 +1457,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--dry-run", action="store_true")
     p_run.add_argument("--allow-llm-synthesis", action="store_true")
     p_run.add_argument("--allow-spend", action="store_true")
+    p_run.add_argument(
+        "--use-proxy",
+        action="store_true",
+        default=False,
+        help="Keep proxy env vars when running reach-news (proxy is disabled by default so search does not fail)",
+    )
 
     return ap
 

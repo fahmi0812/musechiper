@@ -78,7 +78,8 @@
       "endpoint_or_package": "uvx reach-mcp",
       "default_flags": {
         "synthesize": false,
-        "max_chars_per_item": 500
+        "max_chars_per_item": 500,
+        "use_proxy": false
       },
       "read_only": true,
       "summary_id": "Agregator riset & berita gratis tanpa login (Reddit, HN, arXiv, GitHub, Techmeme, Lobste.rs, Stack Overflow, YouTube yt-dlp, custom RSS_FEEDS) dengan synthesize=false.",
@@ -88,7 +89,8 @@
       ],
       "caveats": [
         "Flag synthesize=false dikunci default untuk menjaga $0 Spend Cap dan mencegah panggilan LLM berbayar.",
-        "Semua konten eksternal diberi taint TAINT_EXTERNAL dan dibatasi max_chars_per_item=500."
+        "Semua konten eksternal diberi taint TAINT_EXTERNAL dan dibatasi max_chars_per_item=500.",
+        "Koneksi dijalankan direct tanpa proxy secara default (*_PROXY dihapus, NO_PROXY=*) karena proxy membuat search gagal (gunakan --use-proxy bila memang dibutuhkan)."
       ]
     },
     {

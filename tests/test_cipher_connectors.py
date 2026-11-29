@@ -88,6 +88,7 @@ class TestConnectorsCatalogSchema(unittest.TestCase):
         self.assertFalse(connectors["reach-news"]["recommended"])
         self.assertEqual(connectors["reach-news"]["endpoint_or_package"], "uvx reach-mcp")
         self.assertEqual(connectors["reach-news"]["default_flags"].get("synthesize"), False)
+        self.assertIs(connectors["reach-news"]["default_flags"].get("use_proxy"), False)
 
         self.assertFalse(connectors["google-flow"]["recommended"])
         self.assertEqual(connectors["google-flow"]["default_flags"].get("no_spend"), True)
@@ -318,6 +319,77 @@ class TestConnectorsRuntimeGuards(unittest.TestCase):
         env_rej = json.loads(r_rej.stdout)
         self.assertFalse(env_rej["ok"])
         self.assertIn("synthesize=false", env_rej["error"])
+
+    def test_reach_news_disables_proxy_by_default_and_allows_explicit_opt_in(self) -> None:
+        self.assertIs(self.cmap["reach-news"]["default_flags"].get("use_proxy"), False)
+
+        dirty_env = {
+            "PATH": os.environ.get("PATH", ""),
+            "MUSE_CIPHER_SPEND_CAP_USD": "0",
+            "HTTP_PROXY": "http://127.0.0.1:8888",
+            "HTTPS_PROXY": "http://127.0.0.1:8888",
+            "ALL_PROXY": "socks5://127.0.0.1:1080",
+            "FTP_PROXY": "http://127.0.0.1:8888",
+            "SOCKS_PROXY": "socks5://127.0.0.1:1080",
+            "http_proxy": "http://127.0.0.1:8888",
+            "https_proxy": "http://127.0.0.1:8888",
+            "all_proxy": "socks5://127.0.0.1:1080",
+            "NO_PROXY": "localhost",
+            "no_proxy": "localhost",
+        }
+        captured_envs: list[dict[str, str]] = []
+
+        def capture_runner(cmd, **kwargs):
+            captured_envs.append(dict(kwargs["env"]))
+            return subprocess.CompletedProcess(cmd, 0, stdout='{"results": []}', stderr="")
+
+        res_direct = self.mod.run_reach_news(
+            home=self.home,
+            conn=self.cmap["reach-news"],
+            tool="search",
+            args_dict={"query": "ai news"},
+            runner=capture_runner,
+            env=dirty_env,
+        )
+        self.assertTrue(res_direct["ok"])
+        self.assertIs(res_direct["data"]["invocation"]["use_proxy"], False)
+        direct_env = captured_envs[-1]
+        for proxy_key in (
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "FTP_PROXY",
+            "SOCKS_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+        ):
+            self.assertNotIn(proxy_key, direct_env)
+        self.assertEqual(direct_env.get("NO_PROXY"), "*")
+        self.assertEqual(direct_env.get("no_proxy"), "*")
+
+        res_proxy = self.mod.run_reach_news(
+            home=self.home,
+            conn=self.cmap["reach-news"],
+            tool="search",
+            args_dict={"query": "ai news"},
+            use_proxy=True,
+            runner=capture_runner,
+            env=dirty_env,
+        )
+        self.assertTrue(res_proxy["ok"])
+        self.assertIs(res_proxy["data"]["invocation"]["use_proxy"], True)
+        proxy_env = captured_envs[-1]
+        self.assertEqual(proxy_env.get("HTTPS_PROXY"), "http://127.0.0.1:8888")
+        self.assertEqual(proxy_env.get("https_proxy"), "http://127.0.0.1:8888")
+
+        r_cli_default = _run_cli(["run", "reach-news", "--dry-run"], home=self.home)
+        self.assertEqual(r_cli_default.returncode, 0, r_cli_default.stdout + r_cli_default.stderr)
+        self.assertIs(json.loads(r_cli_default.stdout)["data"]["invocation"]["use_proxy"], False)
+
+        r_cli_proxy = _run_cli(["run", "reach-news", "--dry-run", "--use-proxy"], home=self.home)
+        self.assertEqual(r_cli_proxy.returncode, 0, r_cli_proxy.stdout + r_cli_proxy.stderr)
+        self.assertIs(json.loads(r_cli_proxy.stdout)["data"]["invocation"]["use_proxy"], True)
 
     def test_google_classroom_rejects_mutating_tools(self) -> None:
         r_bad = _run_cli(
