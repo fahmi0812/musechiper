@@ -9,11 +9,11 @@ _What you want to hear about without asking, what you never want brought up, and
 - RSI cycle summary — only when a change was accepted or reverted.
 - Replies on muse-rsi repo issues / PRs.
 - Results of on-demand RSI cycles & deterministic dreaming housekeeping when anomalies occur.
-- Optional connectors after install/update: if ~/.config/muse/pending_connector_notice.json exists, show the recommended ($0) vs optional connectors once and ask whether to Connect or Skip (never nag about skipped connectors).
+- Optional connectors after install/update: if ~/.config/muse/pending_connector_notice.json exists, show the recommended ($0) vs optional connectors once **at the end of the final report** after all tasks and verification finish (never interrupt mid-execution) and offer Connect or Skip (never nag about skipped connectors).
 
 ## Never tell me about
 
-- (Fill in: topics the user asked never to raise again, with the date they said so.)
+- (Fill in: topics the user asked never to raise again, with the date they said so. Do not ask the user to fill this in — record automatically only when the user states one.)
 
 ## When
 

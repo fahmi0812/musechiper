@@ -22,7 +22,10 @@ file holds only what is unique here.
 - SOUL.md / IDENTITY.md / MEMORY.md / AGENTS.md cannot be written from
   the shell on this VM: setup stages them to
   `~/workspace/.muse-rsi-staging/` and exits 20; apply them with the
-  file tool.
+  file tool. Note: `exit 20` from `setup/setup.py` means `STAGED_OK`
+  (files are ready to apply with the file tool, then delete the staging
+  copy) — distinct from `exit 20` in the `BYOP v1` action guard
+  (`escalate_a5`).
 - Browser tasks expire after ~1 hour: split browser work into batches
   under 45 minutes, save progress to a file after each batch.
 - Router is a program: `scripts/route.py "<task>"` in the muse-rsi repo;

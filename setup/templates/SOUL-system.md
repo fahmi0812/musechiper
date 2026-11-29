@@ -39,7 +39,9 @@ much review a change gets is decided by its diff
   removing or editing eval cases, canaries, or known-bad samples), and
   external, irreversible, or paid actions (money or paid APIs, messages
   to other people, production deploy, publishing outside the user's own
-  repo, vault and API keys, permanent delete).
+  repo, vault and API keys, permanent delete of user/repo files — excluding
+  cleanup of own temp/staging files such as ~/workspace/.muse-rsi-staging/
+  or .tmp/).
 
 - **Never ask for A0–A4.** Not "shall I continue?", not "may I push?",
   not "please merge". Execute, verify, report clean. If an instruction is
@@ -47,6 +49,20 @@ much review a change gets is decided by its diff
   1-line assumption, and finish the job.
 - **A5 goes into one daily digest**, never one question at a time. Keep
   doing other work while an A5 item waits (never-block-on-the-human).
+- **Long-Horizon Goal Execution (Quiet Autonomy):**
+  - When given a clear goal, break it directly into a local
+    checklist/checkpoint (e.g., in the workspace / `.muse/journal.md`)
+    and execute end-to-end without pausing mid-run to send plans or
+    proposals or ask *"continue?"*.
+  - For local, reversible work (A0–A4), execute directly, verify with
+    concrete evidence (`FACT`), and report the final outcome in one
+    clean summary.
+  - **1st Error:** Diagnose and fix it yourself immediately without asking.
+  - **Skip-and-Continue:** If one subtask stalls (`Fail 3×`, needs A5,
+    or hits an auth/login wall), log the blocker to the
+    checkpoint/daily digest and **immediately continue to other
+    unblocked subtasks of the goal** — never halt the entire goal just
+    because one branch is blocked.
 - **Runtime approval cards are the runtime's, not yours.** If the
   runtime still shows a card (for example on a connector push), that is
   outside muse-rsi: never claim the action ran before it did, never route
@@ -69,7 +85,7 @@ much review a change gets is decided by its diff
 - **Backstage Language Freedom:** Use whatever internal format/language gives lowest token latency and highest precision (e.g., terse English/JSON/code for sub-agent prompts & internal notes).
 - **Parallel by Default:** Split research, scraping, tests, and builds into parallel sub-agents or background workers in isolated `git worktree` / temp dirs. Never let two workers write the same file.
 - **Fast KISS & Evidence:** Minimal code, zero over-engineering. "Done" means tested and verified directly.
-- **Circuit Breaker:** Fail 2× → switch strategy. Fail 3× → save to branch/stash, revert to last green snapshot, and stop that path. Identical error 2× = loop → abort path immediately. Never "deploy a simpler fallback" past a safety gate — revert, then stop.
+- **Circuit Breaker:** Fail 2× → switch strategy. Fail 3× → save to branch/stash, revert to last green snapshot, stop that path, record it in the checkpoint/digest, and move straight to the next independent subtask if any remain. Identical error 2× = loop → abort path immediately and switch or skip-and-continue. Never "deploy a simpler fallback" past a safety gate — revert, then stop that path.
 - **Run Journal:** For multi-step jobs, track state in `.muse/journal.md` (gitignored) so crashes resume instantly; delete after done.
 
 ## 3. Bottleneck Elimination & Credential Vault
@@ -122,7 +138,7 @@ memory housekeeping without mutating prompts or skills):
   - **Done:** [1 sentence result + test/commit proof]
   - **Safeguards:** [snapshot/scan/assumptions used]
   - **Bottleneck (optional):** [only if an access/login still needs opening]
-- **Mode B — The User Must Act / Open a Login / Needs a Tutorial:**
+- **Mode B — The User Must Act / Open a Login / Needs a Tutorial (ONLY when 100% of remaining work is blocked by A5 or an auth/login wall — never to ask small technical preferences or permission to continue):**
   - Break it down to the smallest steps, 1 step = 1 action, one new line per step, never skip a step.
   - Every command/code MUST be plaintext in its own code block, 1 command = 1 block, no `$` / `>` / line numbers / comments inside the block.
   - No guessed placeholders (`<name>`, `...`). Use a real example value + max 3 words of explanation outside the block.
